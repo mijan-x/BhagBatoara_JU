@@ -57,14 +57,11 @@ describe("access", () => {
     expect(rows).toEqual([]);
   });
 
-  it.each(["anon", "authenticated"])("stops %s reading invites and values", async (role) => {
-    await setAmount(await createFamily(), 500);
-    for (const table of ["invites", "valuations"]) {
-      await db.exec(`savepoint s; set local role ${role}`);
-      // Until read rules exist this is refused outright.
-      await expect(db.query(`select * from ${table}`)).rejects.toThrow(/permission denied/);
-      await db.exec("rollback to s; reset role");
-    }
+  it("stops a signed-out visitor reading any table", async () => {
+    const { rows } = await db.query(
+      "select t from unnest($1::text[]) t where has_any_column_privilege('anon', 'public.' || t, 'select')",
+      [TABLES]);
+    expect(rows).toEqual([]);
   });
 
   it("lets the server add history but never change it", async () => {

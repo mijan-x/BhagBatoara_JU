@@ -49,3 +49,25 @@ export async function requireHeir(caseId: string) {
   if (member.role !== "heir") throw new ApiError("forbidden");
   return member;
 }
+
+/** Finds the case of a round, so that a `require...` helper can check it. */
+export async function caseIdOfRound(roundId: string) {
+  await requireUser();
+  if (!z.uuid().safeParse(roundId).success) throw new ApiError("not_found");
+  const { data, error } = await createAdminClient()
+    .from("rounds").select("case_id").eq("id", roundId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ApiError("not_found");
+  return data.case_id;
+}
+
+/** Finds the case of an option (proposal), so that a `require...` helper can check it. */
+export async function caseIdOfProposal(proposalId: string) {
+  await requireUser();
+  if (!z.uuid().safeParse(proposalId).success) throw new ApiError("not_found");
+  const { data, error } = await createAdminClient()
+    .from("proposals").select("round_id").eq("id", proposalId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ApiError("not_found");
+  return caseIdOfRound(data.round_id);
+}

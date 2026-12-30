@@ -408,7 +408,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_invite: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: string
+      }
+      cast_vote: {
+        Args: {
+          p_decision: Database["public"]["Enums"]["vote_decision"]
+          p_heir_id: string
+          p_proposal_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      create_case: {
+        Args: { p_heirs: Json; p_mediator_id: string; p_title: string }
+        Returns: Json
+      }
+      put_to_vote: {
+        Args: { p_proposal_id: string; p_round_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      save_valuations: {
+        Args: { p_heir_id: string; p_round_id: string; p_values: Json }
+        Returns: Json
+      }
+      start_first_round: {
+        Args: { p_case_id: string; p_user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       asset_source: "typed" | "ai_draft"
