@@ -9,8 +9,10 @@ import { getPublicEnv } from "./env";
  * access rules apply. Use this one to read data for a page.
  */
 export async function createClient() {
-  const { url, publishableKey } = getPublicEnv();
+  // Read cookies first. It tells Next.js to run the page for each visitor, so a
+  // build without Supabase keys does not try to make the page in advance.
   const cookieStore = await cookies();
+  const { url, publishableKey } = getPublicEnv();
   return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
