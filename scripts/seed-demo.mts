@@ -4,6 +4,9 @@
  *   npm run seed:demo                   shares and items, no round yet
  *   npm run seed:demo -- --with-values  also opens round one with every value
  *
+ * Add --reset to delete the demo family's case first, with its photos, rounds
+ * and votes. No other case and no login account is touched.
+ *
  * Reads .env.local. Needs ALLOW_DEMO_SEED=true and DEMO_PASSWORD.
  */
 import { createClient } from "@supabase/supabase-js";
@@ -119,7 +122,15 @@ async function main() {
   const existing = unwrap(
     await supabase.from("cases").select("id").eq("mediator_id", mediatorId).eq("title", CASE_TITLE),
   );
-  if (existing.length > 0) {
+  if (existing.length > 0 && process.argv.includes("--reset")) {
+    const documents = supabase.storage.from("documents");
+    for (const { id } of existing) {
+      const files = unwrap(await documents.list(id, { limit: 1000 }));
+      if (files.length > 0) unwrap(await documents.remove(files.map((file) => `${id}/${file.name}`)));
+      unwrap(await supabase.from("cases").delete().eq("id", id).select("id"));
+    }
+    console.log("The old demo case was deleted.");
+  } else if (existing.length > 0) {
     console.log(`The demo family is already there. Nothing changed. Case: ${existing[0].id}`);
     return;
   }
