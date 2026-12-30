@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCaseView } from "@/lib/shares/case-view";
 import { formatNumber } from "@/lib/shares/format";
+import { Explanation } from "../explanation";
 import { LiveUpdates } from "../options/live";
 import { loadOptions } from "../options/load-options";
 import { OptionCard } from "../options/option-card";
@@ -34,7 +35,9 @@ export default async function VotePage({ params }: PageProps<"/cases/[caseId]/vo
         <OptionCard option={option} ownHeirId={ownHeirId}
           title={agreed ? "চূড়ান্ত ভাগ" : "এই ভাগের ওপর ভোট"}
           note={agreed ? "সবাই এই ভাগ মেনে নিয়েছেন।" : "সবাই মেনে নিলে এটি চূড়ান্ত হবে।"}
-          chosen={agreed ? "✓ সবাই একমত" : null} />
+          chosen={agreed ? "✓ সবাই একমত" : null}>
+          <Explanation proposalId={option.id} />
+        </OptionCard>
         <section className="mt-6">
           <h2 className="text-xl font-bold">কে কী বলেছেন</h2>
           <ul className="mt-2">
@@ -60,7 +63,8 @@ export default async function VotePage({ params }: PageProps<"/cases/[caseId]/vo
         )}
         {agreed && (
           <p className="mt-6 rounded-lg bg-stone-100 p-4">
-            এটি নিবন্ধিত দলিল নয়। কাগজপত্র করার জন্য একজন আইনজীবীর কাছে যান।
+            এটি নিবন্ধিত দলিল নয়। কাগজপত্র করার জন্য একজন আইনজীবীর কাছে যান।{" "}
+            <Link href={`/cases/${caseId}/summary`} className="text-emerald-800 underline">সারসংক্ষেপ দেখুন</Link>
           </p>
         )}
       </>

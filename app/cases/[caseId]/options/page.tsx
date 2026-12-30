@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loadCaseView } from "@/lib/shares/case-view";
 import { formatNumber } from "@/lib/shares/format";
+import { Explanation } from "../explanation";
 import { SolvePanel, VoteButton } from "./actions";
 import { LiveUpdates, RefreshSoon } from "./live";
 import { loadOptions } from "./load-options";
@@ -76,6 +77,7 @@ export default async function OptionsPage({ params }: PageProps<"/cases/[caseId]
           chosen={option.id === round.voting_proposal_id ? chosen : null}
           {...(same ? SAME : TEXT[option.type])}
         >
+          <Explanation proposalId={option.id} />
           {isMediator && round.status === "locked" && (
             <VoteButton roundId={round.id} proposalId={option.id} />
           )}

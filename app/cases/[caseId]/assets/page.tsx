@@ -6,6 +6,7 @@ import { loadCaseView } from "@/lib/shares/case-view";
 import { formatNumber } from "@/lib/shares/format";
 import { AssetForm } from "./asset-form";
 import { AssetItem } from "./asset-item";
+import { PhotoReader } from "./photo-reader";
 
 export const metadata: Metadata = { title: "সম্পত্তি | ভাগ-বাটোয়ারা" };
 
@@ -16,6 +17,11 @@ export default async function AssetsPage({ params }: PageProps<"/cases/[caseId]/
     .from("assets").select(ASSET_COLUMNS).eq("case_id", family.id).order("position");
   if (error) throw error;
   const assets = data.map(toAsset);
+  // Private photos open only through a link that stops working after an hour.
+  const paths = [...new Set(assets.flatMap((a) => a.photoPath ?? []))];
+  const signed = paths.length > 0
+    ? (await supabase.storage.from("documents").createSignedUrls(paths, 3600)).data ?? [] : [];
+  const photoUrl = (path: string | null) => signed.find((s) => path && s.path === path)?.signedUrl || undefined;
   const waiting = assets.filter((a) => !a.confirmed).length;
   const canChange = family.status === "draft";
 
@@ -46,7 +52,7 @@ export default async function AssetsPage({ params }: PageProps<"/cases/[caseId]/
           </h2>
           <ul className="mt-3 space-y-3">
             {assets.map((asset) => (
-              <AssetItem key={asset.id} caseId={caseId} asset={asset} canChange={canChange} />
+              <AssetItem key={asset.id} caseId={caseId} asset={asset} photoUrl={photoUrl(asset.photoPath)} canChange={canChange} />
             ))}
           </ul>
         </section>
@@ -56,7 +62,15 @@ export default async function AssetsPage({ params }: PageProps<"/cases/[caseId]/
         <section className="mt-8">
           <h2 className="text-xl font-bold">নতুন সম্পত্তি</h2>
           {assets.length < MAX_ASSETS
-            ? <AssetForm caseId={caseId} />
+            ? (
+              <>
+                <AssetForm caseId={caseId} />
+                <details className="mt-6 rounded-lg border border-stone-300 p-4">
+                  <summary className="min-h-11 cursor-pointer font-semibold">কাগজের ছবি থেকে যোগ করুন</summary>
+                  <PhotoReader caseId={caseId} />
+                </details>
+              </>
+            )
             : <p className="mt-2">একটি কেসে সর্বোচ্চ {formatNumber(MAX_ASSETS)}টি সম্পত্তি রাখা যায়।</p>}
         </section>
       )}

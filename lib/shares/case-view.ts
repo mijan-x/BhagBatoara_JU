@@ -36,6 +36,7 @@ export async function loadCaseView(caseId: string) {
       share: h.share_num !== null && h.share_den !== null
         ? { num: h.share_num, den: h.share_den } : null,
       confirmed: h.share_confirmed_at !== null,
+      joined: h.user_id !== null,
     })),
   };
 }

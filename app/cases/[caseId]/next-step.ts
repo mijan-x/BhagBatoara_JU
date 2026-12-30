@@ -3,7 +3,7 @@ import type { CaseStatus, RoundStatus } from "@/lib/contracts";
 /** What this person should do now. `link` is a page inside the case. */
 export type NextStep = {
   text: string;
-  action?: { label: string; link: "heirs" | "assets" | "values" | "options" | "vote" } | "start_round";
+  action?: { label: string; link: "heirs" | "assets" | "values" | "options" | "vote" | "summary" } | "start_round";
 };
 
 export type Situation = {
@@ -23,7 +23,7 @@ export function nextStep({ status, isMediator, heirs, own, assets, round }: Situ
   if (status === "agreed") {
     return {
       text: "সবাই একই ভাগ মেনে নিয়েছেন। এটি নিবন্ধিত দলিল নয়, তাই একজন আইনজীবীর কাছে যান।",
-      action: { label: "চূড়ান্ত ভাগ দেখুন", link: "options" },
+      action: { label: "চূড়ান্ত সারসংক্ষেপ দেখুন", link: "summary" },
     };
   }
 

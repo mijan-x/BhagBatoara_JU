@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export type Invite = { name: string; url: string };
 
-function InviteLink({ name, url }: Invite) {
+export function InviteLink({ name, url }: Invite) {
   const [note, setNote] = useState("");
   return (
     <li className="rounded-lg border border-stone-300 p-4">

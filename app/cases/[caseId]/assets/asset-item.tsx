@@ -6,8 +6,8 @@ import { AssetForm } from "./asset-form";
 import { formatArea, TYPE_NAME } from "./format";
 import { useSave } from "./use-save";
 
-export function AssetItem({ caseId, asset, canChange }: {
-  caseId: string; asset: Asset; canChange: boolean;
+export function AssetItem({ caseId, asset, photoUrl, canChange }: {
+  caseId: string; asset: Asset; photoUrl?: string; canChange: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const { save, busy, error } = useSave();
@@ -35,6 +35,15 @@ export function AssetItem({ caseId, asset, canChange }: {
           <dd>{areaDecimal === null ? "দেওয়া হয়নি" : formatArea(areaDecimal)}</dd>
         </div>
       </dl>
+      {asset.source === "ai_draft" && !asset.confirmed && (
+        <p className="mt-2 rounded-lg bg-amber-50 p-2 text-amber-950">এআই ছবি থেকে পড়েছে। ছবির সঙ্গে মিলিয়ে নিন।</p>
+      )}
+      {photoUrl && (
+        <a href={photoUrl} target="_blank" rel="noreferrer" aria-label={`${name}: কাগজের ছবি দেখুন`}
+          className="mt-1 inline-flex min-h-11 items-center text-emerald-800 underline">
+          কাগজের ছবি দেখুন
+        </a>
+      )}
       <p className={`mt-2 ${asset.confirmed ? "text-emerald-800" : "text-amber-800"}`}>
         {asset.confirmed ? "✓ নিশ্চিত করা হয়েছে" : "এখনো নিশ্চিত করা হয়নি"}
       </p>

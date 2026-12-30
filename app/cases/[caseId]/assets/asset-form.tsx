@@ -9,15 +9,18 @@ import { useSave } from "./use-save";
 const BOX = "mt-1 min-h-12 w-full rounded-lg border border-stone-400 bg-white px-3";
 
 /** Adds a new item, or edits `asset` when one is given. */
-export function AssetForm({ caseId, asset, onDone }: {
+export function AssetForm({ caseId, asset, draft, photoPath, onDone }: {
   caseId: string; asset?: Asset; onDone?: () => void;
+  /** Read by Gemini and not saved yet. */
+  draft?: AssetFields; photoPath?: string;
 }) {
   const id = useId();
+  const start = asset ?? draft;
   const { save, busy, error } = useSave();
-  const [type, setType] = useState<AssetType | "">(asset?.type ?? "");
-  const [name, setName] = useState(asset?.name ?? "");
-  const [dagNo, setDagNo] = useState(asset?.dagNo ?? "");
-  const [area, setArea] = useState(areaText(asset?.areaDecimal ?? null));
+  const [type, setType] = useState<AssetType | "">(start?.type ?? "");
+  const [name, setName] = useState(start?.name ?? "");
+  const [dagNo, setDagNo] = useState(start?.dagNo ?? "");
+  const [area, setArea] = useState(areaText(start?.areaDecimal ?? null));
 
   const areaDecimal = readArea(area);
   const areaWrong = area.trim() !== "" && areaDecimal === null;
@@ -28,9 +31,11 @@ export function AssetForm({ caseId, asset, onDone }: {
     const fields: AssetFields = { type, name: name.trim(), dagNo: dagNo.trim() || null, areaDecimal };
     const saved = asset
       ? await save("PATCH", `/api/assets/${asset.id}`, fields)
-      : await save("POST", "/api/assets", { caseId, ...fields });
+      : await save("POST", "/api/assets", {
+        caseId, ...fields, ...(photoPath && { photoPath }), ...(draft && { source: "ai_draft" }),
+      });
     if (!saved) return;
-    if (!asset) {
+    if (!start) {
       setType("");
       setName("");
       setDagNo("");
