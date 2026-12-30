@@ -88,16 +88,38 @@ describe("solving a round", () => {
   });
 
   it.each(["proposals", "allocations", "transfers", "events"])(
-    "opens the round again and saves nothing when saving %s fails", async (table) => {
+    "saves nothing and leaves the round open when saving %s fails", async (table) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      server.breakIf = (method, path) => method === "POST" && path.endsWith(`/${table}`);
-      expect((await solveRound()).status).toBe(500);
+      // Break the last row of this table, after everything before it was written.
+      await sql(`create function pg_temp.fail() returns trigger language plpgsql as
+        $$ begin raise exception 'broken on purpose'; end $$`);
+      await sql(`create trigger broken after insert on public.${table}
+        for each statement execute function pg_temp.fail()`);
+      try {
+        expect((await solveRound()).status).toBe(500);
+      } finally {
+        await sql(`drop trigger broken on public.${table}`);
+        await sql("drop function pg_temp.fail()");
+      }
       expect(await roundStatus()).toBe("open");
       expect(await options()).toEqual([]);
-
-      server.breakIf = () => false;
       expect((await solveRound()).status).toBe(200); // and it can be tried again
     });
+
+  it("refuses when a value changes while it is solving", async () => {
+    server.breakIf = (_method, path) => {
+      if (path.endsWith("/rpc/save_options")) changed = changeOneValue();
+      return false;
+    };
+    let changed: Promise<unknown> | undefined;
+    const changeOneValue = () => sql(
+      "update valuations set amount = amount + 1 where round_id = $1 and heir_id = $2 and asset_id = $3",
+      [family.roundId, family.heirs[0].id, family.assets[0]]);
+    expect((await solveRound()).status).toBe(409);
+    await changed;
+    expect(await roundStatus()).toBe("open");
+    expect(await options()).toEqual([]);
+  });
 
   it("does not lock the round when the secret is not set", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -117,7 +139,7 @@ describe("solving a round", () => {
   it("never returns or logs a value", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const texts: string[] = [];
-    server.breakIf = (method, path) => method === "POST" && path.endsWith("/transfers");
+    server.breakIf = (method, path) => method === "POST" && path.endsWith("/rpc/save_options");
     texts.push(await (await solveRound()).text());
     server.breakIf = () => false;
     texts.push(await (await solveRound()).text());
