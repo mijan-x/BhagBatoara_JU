@@ -267,3 +267,131 @@ describe("voting", () => {
     expect(await save(c, next, 0, [1, 2])).toEqual({ saved_count: 2, total_count: 2 });
   });
 });
+
+describe("photos", () => {
+  const upload = (user: string, path: string, bucket = "documents") =>
+    browser(user, `insert into storage.objects (bucket_id, name) values ('${bucket}', '${path}')`);
+
+  it("lets members of the case add and view photos, and nobody else", async () => {
+    const c = await createCase();
+    const outsider = await newUser();
+    await upload(c.users[0], `${c.caseId}/paper.jpg`);
+    expect(await browser(c.mediator, "select name from storage.objects")).toHaveLength(1);
+    expect(await browser(outsider, "select name from storage.objects")).toEqual([]);
+    await refused(() => upload(outsider, `${c.caseId}/fake.jpg`), "42501");
+  });
+
+  it("refuses other paths and buckets, and never changes a photo", async () => {
+    const c = await createCase();
+    for (const path of ["paper.jpg", "x/paper.jpg", `${c.caseId}/a/b.jpg`, `${c.caseId}/`]) {
+      await refused(() => upload(c.users[0], path), "42501");
+    }
+    await refused(() => upload(c.users[0], `${c.caseId}/paper.jpg`, "other"), "42501");
+    await upload(c.users[0], `${c.caseId}/paper.jpg`);
+    expect(await browser(c.users[0], "delete from storage.objects returning id")).toEqual([]);
+    expect(await browser(c.users[0], "update storage.objects set name = 'x' returning id")).toEqual([]);
+  });
+
+  it("is a private bucket, and an item cannot use another case's photo", async () => {
+    const c = await createCase();
+    const other = await createCase();
+    expect((await db.query("select public from storage.buckets")).rows).toEqual([{ public: false }]);
+    await server("update assets set photo_path = $1 where id = $2", [`${c.caseId}/a.jpg`, c.assets[0]]);
+    await refused(() => server("update assets set photo_path = $1 where id = $2",
+      [`${other.caseId}/a.jpg`, c.assets[0]]), "23514");
+  });
+});
+
+describe("after round one starts", () => {
+  it("fixes shares and property, but still lets an heir join or confirm", async () => {
+    const c = await createCase();
+    await server("update assets set name = 'New name' where id = $1", [c.assets[0]]);
+    await startRound(c);
+    for (const sql of [
+      "update assets set name = 'x'", "delete from assets",
+      `insert into assets (case_id, type, name, position) values ('${c.caseId}', 'shop', 'x', 3)`,
+      "update heirs set share_num = 1, share_den = 4", "delete from heirs",
+      `insert into heirs (case_id, display_name, relation, position) values ('${c.caseId}', 'x', 'son', 3)`,
+    ]) {
+      await refused(() => server(sql), "PT409");
+    }
+    await server("update heirs set user_id = null, share_confirmed_at = now() where id = $1", [c.heirs[0]]);
+  });
+
+  it("still deletes a whole case", async () => {
+    const c = await createCase();
+    await openVote(c);
+    await server("delete from cases where id = $1", [c.caseId]);
+    expect(await server("select id from heirs")).toEqual([]);
+    expect(await server("select id from assets")).toEqual([]);
+  });
+});
+
+describe("saving both options", () => {
+  async function ready() {
+    const c = await createCase();
+    const roundId = await startRound(c);
+    await save(c, roundId, 0, [100, 200]);
+    await save(c, roundId, 1, [300, 400]);
+    const amounts = [[100, 200], [300, 400]];
+    const values = c.heirs.flatMap((heir_id, i) =>
+      c.assets.map((asset_id, j) => ({ heir_id, asset_id, amount: amounts[i][j] })));
+    const option = (type: string, cash = 5) => ({
+      type, total_cash: cash,
+      allocation: { [c.assets[0]]: c.heirs[0], [c.assets[1]]: c.heirs[1] },
+      cash: { [c.heirs[0]]: cash, [c.heirs[1]]: -cash },
+    });
+    const saveOptions = (used: unknown, options: unknown) => call<string[]>("save_options",
+      [roundId, c.mediator, "hash", JSON.stringify(used), JSON.stringify(options)]);
+    return { c, roundId, values, option, saveOptions, both: [option("highest_value"), option("least_cash")] };
+  }
+  const statusOf = async (roundId: string) =>
+    (await server<{ status: string }>("select status from rounds where id = $1", [roundId]))[0].status;
+
+  it("locks the round and saves everything, only once", async () => {
+    const r = await ready();
+    expect(await r.saveOptions(r.values, r.both)).toHaveLength(2);
+    expect(await statusOf(r.roundId)).toBe("locked");
+    expect(await server("select 1 from allocations")).toHaveLength(4);
+    expect(await server("select 1 from transfers")).toHaveLength(4);
+    await refused(() => r.saveOptions(r.values, r.both), "PT409");
+  });
+
+  it("saves nothing if a value changed after the solver read it", async () => {
+    const r = await ready();
+    await save(r.c, r.roundId, 0, [101, 200]);
+    await refused(() => r.saveOptions(r.values, r.both), "PT409");
+    expect(await statusOf(r.roundId)).toBe("open");
+  });
+
+  it("refuses options that do not fit the case", async () => {
+    const r = await ready();
+    const other = await createCase();
+    const good = r.option("highest_value");
+    for (const bad of [
+      [good], [good, good],
+      [good, { ...r.option("least_cash"), cash: { [r.c.heirs[0]]: 5, [r.c.heirs[1]]: -4 } }],
+      [good, { ...r.option("least_cash"), allocation: { [r.c.assets[0]]: r.c.heirs[0] } }],
+      [good, { ...r.option("least_cash"), allocation: { [r.c.assets[0]]: other.heirs[0], [r.c.assets[1]]: r.c.heirs[1] } }],
+    ]) {
+      await db.exec("savepoint bad");
+      await expect(r.saveOptions(r.values, bad)).rejects.toThrow();
+      await db.exec("rollback to bad");
+      expect(await statusOf(r.roundId)).toBe("open");
+    }
+    expect(await server("select id from proposals")).toEqual([]);
+  });
+});
+
+describe("request limits", () => {
+  it("counts each person and each action separately, and forgets after an hour", async () => {
+    const [a, b] = [await newUser(), await newUser()];
+    const take = (user: string, action = "extract") => call<boolean>("take_request", [user, action, 2]);
+    expect([await take(a), await take(a), await take(a)]).toEqual([true, true, false]);
+    expect([await take(b), await take(a, "explain")]).toEqual([true, true]);
+    await db.exec("update private.request_log set created_at = now() - interval '61 minutes'");
+    expect(await take(a)).toBe(true);
+    await refused(() => browser(a, `select take_request('${b}', 'extract', 2)`), "42501");
+    await refused(() => browser(a, "select * from private.request_log"), "42501");
+  });
+});

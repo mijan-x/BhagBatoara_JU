@@ -87,6 +87,7 @@ describe("access", () => {
 describe("rules inside the database", () => {
   it("allows five heirs and refuses a sixth", async () => {
     const { heir } = await createFamily();
+    await db.exec("delete from rounds"); // heirs are fixed once a round exists
     for (const position of [2, 3, 4, 5]) await heir(position);
     await expect(heir(6)).rejects.toThrow(/check constraint/);
   });
@@ -106,6 +107,7 @@ describe("rules inside the database", () => {
 
   it("refuses a zero or half-filled share", async () => {
     const { heirId } = await createFamily();
+    await db.exec("delete from rounds"); // shares are fixed once a round exists
     for (const share of ["share_num = 0, share_den = 8", "share_num = 1",
       "share_num = 9, share_den = 8", "share_confirmed_at = now()"]) {
       await db.exec("savepoint s");

@@ -429,6 +429,16 @@ export type Database = {
         Args: { p_proposal_id: string; p_round_id: string; p_user_id: string }
         Returns: undefined
       }
+      save_options: {
+        Args: {
+          p_input_hash: string
+          p_options: Json
+          p_round_id: string
+          p_user_id: string
+          p_values: Json
+        }
+        Returns: string[]
+      }
       save_valuations: {
         Args: { p_heir_id: string; p_round_id: string; p_values: Json }
         Returns: Json
@@ -436,6 +446,10 @@ export type Database = {
       start_first_round: {
         Args: { p_case_id: string; p_user_id: string }
         Returns: Json
+      }
+      take_request: {
+        Args: { p_action: string; p_hourly_limit: number; p_user_id: string }
+        Returns: boolean
       }
     }
     Enums: {
