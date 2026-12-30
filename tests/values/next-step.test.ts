@@ -39,7 +39,7 @@ describe("the next step", () => {
   });
 
   it("ends when the case is agreed or stopped", () => {
-    expect(go({ status: "agreed", round: { status: "accepted", number: 1 } })).toBe("options");
+    expect(go({ status: "agreed", round: { status: "accepted", number: 1 } })).toBe("summary");
     expect(go({ status: "stopped" })).toBeUndefined();
   });
 });

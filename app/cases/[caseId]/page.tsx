@@ -3,6 +3,7 @@ import Link from "next/link";
 import { loadCaseView } from "@/lib/shares/case-view";
 import { formatNumber } from "@/lib/shares/format";
 import { AutoRefresh } from "./auto-refresh";
+import { NewInvite } from "./new-invite";
 import { nextStep } from "./next-step";
 import { LiveUpdates } from "./options/live";
 import { StartRound } from "./start-round";
@@ -100,7 +101,12 @@ export default async function CaseHomePage({ params }: PageProps<"/cases/[caseId
       <section className="mt-6">
         <h2 className="text-xl font-bold">উত্তরাধিকারী</h2>
         <ul className="mt-2 list-disc pl-6">
-          {heirs.map((h) => <li key={h.id} className="break-words">{h.name}{h.id === ownHeirId && " (আপনি)"}</li>)}
+          {heirs.map((h) => (
+            <li key={h.id} className="break-words">
+              {h.name}{h.id === ownHeirId ? " (আপনি)" : !h.joined && " (এখনো যোগ দেননি)"}
+              {isMediator && !h.joined && !agreed && family.status !== "stopped" && <NewInvite heirId={h.id} name={h.name} />}
+            </li>
+          ))}
         </ul>
       </section>
     </main>

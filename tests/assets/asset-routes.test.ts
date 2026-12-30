@@ -38,7 +38,7 @@ describe("adding property", () => {
     const response = await add();
     expect(response.status).toBe(200);
     expect((await response.json()).asset).toEqual({
-      id: expect.any(String), ...SHOP, source: "typed", confirmed: false, position: 7,
+      id: expect.any(String), ...SHOP, photoPath: null, source: "typed", confirmed: false, position: 7,
     });
     expect((await rows()).at(-1)).toEqual({ position: 7, name: SHOP.name, confirmed: false });
     expect(await events()).toEqual(["property_added"]);

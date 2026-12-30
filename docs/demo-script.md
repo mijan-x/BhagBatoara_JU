@@ -26,7 +26,7 @@ A made-up family. Practise it three times in a row before the real one.
 | 2:00 | Phone 1, son1 and son2: save the same values again | Keep this quick. Everyone must save again, even without a change. |
 | 2:15 | Laptop: solve, then put Option A to the vote | "Now she pays 1.46 lakh, not 22.7 lakh." |
 | 2:30 | All four accept | "Nothing is final until every heir accepts the same version." |
-| 2:45 | Laptop: final division | "This is not a deed. The family takes it to a lawyer." |
+| 2:45 | Laptop: "চূড়ান্ত সারসংক্ষেপ দেখুন" | "This is not a deed. The family takes it to a lawyer." |
 
 ## Expected numbers, in taka
 

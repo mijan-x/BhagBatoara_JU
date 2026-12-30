@@ -21,11 +21,11 @@ The most important promise: **nobody can read another heir's private values.**
 | Demo family script | Done |
 | Read rules, and routes for cases, invites, rounds, values and votes | Done |
 | Share rules, fairness solver, and the heirs and options screens | Done |
-| Property routes and screen | Done, without photo upload |
-| Fixed Bangla explanation of a division | Done, not shown on a screen yet |
-| Login, case list, case home, values and vote screens | Not built yet |
-| Final summary screen | Not built yet |
-| Gemini: reading documents and explaining results | Not built yet |
+| Property routes and screen | Done, with photo upload |
+| Fixed Bangla explanation of a division | Done |
+| Login, case list, case home, values and vote screens | Done |
+| Final summary screen, with print | Done |
+| Gemini: reading documents and explaining results | Built, not tested with a real key yet |
 
 Update this table in the pull request that finishes a part.
 
@@ -57,7 +57,7 @@ This repo is public, so never commit `.env.local` or paste a secret into a chat.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Login, and reads that the access rules allow | No |
 | `SUPABASE_SECRET_KEY` | Server work and the demo script. It ignores every access rule. | **Yes** |
 | `INPUT_HASH_SECRET` | The solver, to mark which values it used | **Yes** |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Planned for Gemini, not used yet | Key: **yes** |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Reading a sample paper and explaining a result. The app works without them. | Key: **yes** |
 | `ALLOW_DEMO_SEED`, `DEMO_PASSWORD` | The demo script on your laptop. Never add these to Vercel. | Password: **yes** |
 
 Never put `NEXT_PUBLIC_` in front of a secret. It would show the value to every visitor.
