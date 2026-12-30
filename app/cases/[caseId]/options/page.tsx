@@ -45,6 +45,11 @@ export default async function OptionsPage({ params }: PageProps<"/cases/[caseId]
 
       {!round && <p className="mt-4 rounded-lg bg-stone-100 p-4">এখনো কোনো রাউন্ড শুরু হয়নি।</p>}
 
+      {round?.status === "open" && round.number > 1 && (
+        <p className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-950">
+          আগের ভাগে আপত্তি এসেছে, তাই নতুন রাউন্ড শুরু হয়েছে। আগের দাম ও ভোট আর গণনা হবে না। সবাইকে আবার দাম সেভ করতে হবে।
+        </p>
+      )}
       {round?.status === "open" && (isMediator ? (
         <SolvePanel key={round.id} roundId={round.id} heirs={heirs.map(({ id, name }) => ({ id, name }))} />
       ) : (
