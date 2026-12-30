@@ -14,6 +14,15 @@ npm run dev
 
 Open http://localhost:3000. Ask Member 2 for the values that go in `.env.local`, and never commit that file.
 
+## Demo family
+
+After the database is set up, fill in `DEMO_PASSWORD` and set `ALLOW_DEMO_SEED=true` in `.env.local`, then run:
+
+```bash
+npm run seed:demo                    # shares and items
+npm run seed:demo -- --with-values   # also opens round one with every value
+```
+
 ## Before each pull request
 
 ```bash
