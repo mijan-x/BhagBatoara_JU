@@ -19,9 +19,12 @@ The most important promise: **nobody can read another heir's private values.**
 | Login refresh, and `/cases` sends signed-out visitors to `/login` | Done |
 | Permission helpers and shared error format for routes | Done |
 | Demo family script | Done |
-| Login page and case screens | Not built yet |
-| API routes and read rules | Not in `main` yet |
-| Fairness solver | Not built yet |
+| Read rules, and routes for cases, invites, rounds, values and votes | Done |
+| Share rules, fairness solver, and the heirs and options screens | Done |
+| Property routes and screen | Done, without photo upload |
+| Fixed Bangla explanation of a division | Done, not shown on a screen yet |
+| Login, case list, case home, values and vote screens | Not built yet |
+| Final summary screen | Not built yet |
 | Gemini: reading documents and explaining results | Not built yet |
 
 Update this table in the pull request that finishes a part.
@@ -53,7 +56,7 @@ This repo is public, so never commit `.env.local` or paste a secret into a chat.
 | `NEXT_PUBLIC_SUPABASE_URL` | Address of the Supabase project | No |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Login, and reads that the access rules allow | No |
 | `SUPABASE_SECRET_KEY` | Server work and the demo script. It ignores every access rule. | **Yes** |
-| `INPUT_HASH_SECRET` | Planned for the solver, not used yet | **Yes** |
+| `INPUT_HASH_SECRET` | The solver, to mark which values it used | **Yes** |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Planned for Gemini, not used yet | Key: **yes** |
 | `ALLOW_DEMO_SEED`, `DEMO_PASSWORD` | The demo script on your laptop. Never add these to Vercel. | Password: **yes** |
 
@@ -84,7 +87,12 @@ It prints the login emails. If the family is already there, it changes nothing. 
 ## Folders
 
 ```text
-app/                  pages, layout and styles
+app/cases/[caseId]/   screens for one case
+app/api/              server routes
+lib/contracts.ts      names and types that all parts share
+lib/shares/           share rules and number formatting
+lib/solver/           fairness solver
+lib/ai/               fixed explanation, and sample papers for testing
 lib/supabase/
   client.ts           Supabase in the browser
   server.ts           Supabase as the signed-in user
@@ -96,7 +104,7 @@ lib/supabase/
 proxy.ts              runs the login refresh on each request
 scripts/seed-demo.mts the demo family
 supabase/migrations/  every database change
-tests/privacy/        access and database rule tests
+tests/                tests, grouped by part
 ```
 
 ## Database
