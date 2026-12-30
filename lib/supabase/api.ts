@@ -27,6 +27,14 @@ export class ApiError extends Error {
   }
 }
 
+const DATABASE_CODE: Record<string, keyof typeof STATUS> = {
+  PT400: "bad_request",
+  PT403: "forbidden",
+  PT404: "not_found",
+  PT409: "conflict",
+  "23505": "conflict", // already exists
+};
+
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status });
 
@@ -49,8 +57,10 @@ export function handleRoute<Args extends unknown[]>(
       if (error instanceof ApiError) {
         return errorResponse(STATUS[error.code], error.code, error.message);
       }
-      // Database messages can contain a private amount, so log only the kind.
       const { name, code } = (error ?? {}) as { name?: string; code?: string };
+      const known = DATABASE_CODE[code ?? ""];
+      if (known) return errorResponse(STATUS[known], known, DEFAULT_MESSAGE[known]);
+      // Database messages can contain a private amount, so log only the kind.
       console.error("Route failed", { name, code });
       return errorResponse(500, "server_error", "সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।");
     }
