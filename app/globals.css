@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Member 1 owns this file. Colours, fonts and spacing from Figma go here. */
+
+body {
+  font-size: 1rem;
+  line-height: 1.6;
+}
