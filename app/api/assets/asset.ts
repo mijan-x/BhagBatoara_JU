@@ -15,11 +15,15 @@ export const AssetFields = z.object({
 });
 export type AssetFields = z.infer<typeof AssetFields>;
 
+/** A photo is always at `<case id>/<file name>`, so one case cannot use another's. */
+export const isPhotoOfCase = (path: string, caseId: string) =>
+  path.startsWith(`${caseId}/`) && /^[0-9a-f-]{36}\/[\w.-]+$/.test(path) && !path.includes("..");
+
 export const ASSET_COLUMNS =
-  "id, type, name, dag_no, area_decimal, source, confirmed, position";
+  "id, type, name, dag_no, area_decimal, photo_path, source, confirmed, position";
 type AssetRow = Pick<
   Database["public"]["Tables"]["assets"]["Row"],
-  "id" | "type" | "name" | "dag_no" | "area_decimal" | "source" | "confirmed" | "position"
+  "id" | "type" | "name" | "dag_no" | "area_decimal" | "photo_path" | "source" | "confirmed" | "position"
 >;
 
 export const toAsset = (row: AssetRow) => ({
@@ -28,6 +32,7 @@ export const toAsset = (row: AssetRow) => ({
   name: row.name,
   dagNo: row.dag_no,
   areaDecimal: row.area_decimal === null ? null : Number(row.area_decimal),
+  photoPath: row.photo_path,
   source: row.source,
   confirmed: row.confirmed,
   position: row.position,
