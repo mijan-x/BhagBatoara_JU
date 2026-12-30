@@ -5,6 +5,10 @@ import { useEffect, useEffectEvent } from "react";
 import { createClient } from "./client";
 import { isSupabaseConfigured } from "./env";
 
+// Supabase refuses a second listener on a channel with the same name, so each
+// use of the hook gets its own.
+let channelCount = 0;
+
 /**
  * Reloads the page data when a round or a vote in this case changes. Pass
  * `onChange` to do something else instead. It also runs once on connecting, in
@@ -20,7 +24,7 @@ export function useRoundUpdates(caseId: string, onChange?: () => void) {
     if (!isSupabaseConfigured) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`case-${caseId}`)
+      .channel(`case-${caseId}-${++channelCount}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "rounds", filter: `case_id=eq.${caseId}` },
