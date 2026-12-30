@@ -1,0 +1,31 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+
+const migrationsDir = join(import.meta.dirname, "../../supabase/migrations");
+
+/**
+ * Starts a throwaway Postgres in memory and runs every migration. It copies the
+ * few parts of Supabase that the migrations use, including Supabase's open
+ * default grants, so the tests prove that the migrations close them.
+ */
+export async function createTestDatabase() {
+  const db = new PGlite();
+  await db.exec(`
+    create role anon nologin;
+    create role authenticated nologin;
+    create role service_role nologin bypassrls;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    grant usage on schema public to anon, authenticated, service_role;
+    alter default privileges in schema public
+      grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public
+      grant execute on functions to anon, authenticated, service_role;
+  `);
+  const files = (await readdir(migrationsDir)).filter((f) => f.endsWith(".sql")).sort();
+  for (const file of files) {
+    await db.exec(await readFile(join(migrationsDir, file), "utf8"));
+  }
+  return db;
+}

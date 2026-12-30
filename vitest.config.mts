@@ -7,7 +7,5 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.test.ts"],
-    // Remove this line once the first test file is in `main`.
-    passWithNoTests: true,
   },
 });
